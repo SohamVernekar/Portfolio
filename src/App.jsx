@@ -21,6 +21,7 @@ import {
   Code,
   Calendar,
   ChevronLeft,
+  ChevronRight,
   BookOpen
 } from 'lucide-react';
 import './App.css';
@@ -1745,72 +1746,88 @@ function AuraScaleDemo() {
       {status === 'idle' && (
         <div className="aurascale-setup">
           <div className="aurascale-grid">
-            <div className="setting-row">
-              <label>Select Sample Image</label>
-              <div className="sample-select-row">
-                <button 
-                  className={`sample-btn ${imageType === 'portrait' ? 'active' : ''}`}
-                  onClick={() => setImageType('portrait')}
-                >
-                  Portrait Sample
-                </button>
-                <button 
-                  className={`sample-btn ${imageType === 'scenic' ? 'active' : ''}`}
-                  onClick={() => setImageType('scenic')}
-                >
-                  Scenic Texture
-                </button>
+            {/* Left Column: Controls */}
+            <div className="aurascale-controls-col">
+              <div className="setting-row">
+                <label>Select Sample Image</label>
+                <div className="sample-select-row">
+                  <button 
+                    className={`sample-btn ${imageType === 'portrait' ? 'active' : ''}`}
+                    onClick={() => setImageType('portrait')}
+                  >
+                    Portrait Sample
+                  </button>
+                  <button 
+                    className={`sample-btn ${imageType === 'scenic' ? 'active' : ''}`}
+                    onClick={() => setImageType('scenic')}
+                  >
+                    Scenic Texture
+                  </button>
+                </div>
+              </div>
+
+              <div className="setting-row">
+                <label>
+                  <span>CodeFormer Fidelity</span>
+                  <span>{fidelity.toFixed(1)}</span>
+                </label>
+                <input 
+                  type="range" 
+                  min="0.0" 
+                  max="1.0" 
+                  step="0.1"
+                  value={fidelity} 
+                  onChange={(e) => setFidelity(parseFloat(e.target.value))} 
+                  className="setting-slider" 
+                />
+                <span className="setting-help">Lower = Sharper features, Higher = Preserves original identity</span>
+              </div>
+
+              <div className="setting-row inline-checks">
+                <label className="checkbox-container">
+                  <input 
+                    type="checkbox" 
+                    checked={faceUpsample} 
+                    onChange={(e) => setFaceUpsample(e.target.checked)} 
+                  />
+                  <span>Face Upsample</span>
+                </label>
+                <label className="checkbox-container">
+                  <input 
+                    type="checkbox" 
+                    checked={backgroundEnhance} 
+                    onChange={(e) => setBackgroundEnhance(e.target.checked)} 
+                  />
+                  <span>Background Enhance</span>
+                </label>
+              </div>
+
+              <div className="setting-row">
+                <label>Upscale Factor</label>
+                <div className="sample-select-row">
+                  {[2, 4, 8].map((factor) => (
+                    <button 
+                      key={factor}
+                      className={`sample-btn ${upscaleFactor === factor ? 'active' : ''}`}
+                      onClick={() => setUpscaleFactor(factor)}
+                    >
+                      {factor}x
+                  </button>
+                  ))}
+                </div>
               </div>
             </div>
 
-            <div className="setting-row">
-              <label>
-                <span>CodeFormer Fidelity</span>
-                <span>{fidelity.toFixed(1)}</span>
-              </label>
-              <input 
-                type="range" 
-                min="0.0" 
-                max="1.0" 
-                step="0.1"
-                value={fidelity} 
-                onChange={(e) => setFidelity(parseFloat(e.target.value))} 
-                className="setting-slider" 
-              />
-              <span className="setting-help">Lower = Sharper features, Higher = Preserves original identity</span>
-            </div>
-
-            <div className="setting-row inline-checks">
-              <label className="checkbox-container">
-                <input 
-                  type="checkbox" 
-                  checked={faceUpsample} 
-                  onChange={(e) => setFaceUpsample(e.target.checked)} 
+            {/* Right Column: Preview Image */}
+            <div className="aurascale-preview-col">
+              <div className="aurascale-preview-container">
+                <span className="preview-badge">INPUT PREVIEW (BLURRY)</span>
+                <img 
+                  src={activeImage} 
+                  alt="Input Preview" 
+                  className="preview-img" 
+                  style={{ filter: `blur(${8 - fidelity * 6}px) contrast(0.9) saturate(0.95)` }}
                 />
-                <span>Face Upsample</span>
-              </label>
-              <label className="checkbox-container">
-                <input 
-                  type="checkbox" 
-                  checked={backgroundEnhance} 
-                  onChange={(e) => setBackgroundEnhance(e.target.checked)} 
-                />
-                <span>Background Enhance</span>
-              </label>
-            </div>
-
-            <div className="setting-row">
-              <label>Upscale Factor</label>
-              <div className="sample-select-row">
-                {[2, 4, 8].map((factor) => (
-                  <button 
-                    key={factor}
-                    className={`sample-btn ${upscaleFactor === factor ? 'active' : ''}`}
-                    onClick={() => setUpscaleFactor(factor)}
-                  >
-                    {factor}x
-                  </button>
-                ))}
               </div>
             </div>
           </div>
