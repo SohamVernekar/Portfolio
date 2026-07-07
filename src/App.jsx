@@ -30,6 +30,8 @@ import certLenovoInternship from './assets/certificates/lenovo_internship.jpg';
 import certMiceIt from './assets/certificates/mice_it.jpeg';
 import certSimplilearnKali from './assets/certificates/simplilearn_kali_linux.jpg';
 import resumePDF from './assets/Soham_Vernekar_Resume.pdf';
+import portraitDemo from './assets/portrait_demo.png';
+import scenicDemo from './assets/scenic_demo.png';
 
 
 // Custom inline SVG icons for brands not present in recent lucide-react releases
@@ -188,6 +190,46 @@ static Future<void> createBooking(Booking booking) async {
     transaction.set(_bookings.doc(), booking.toMap());
   });
 }`
+  },
+  {
+    id: 'aurascale',
+    title: 'AuraScale AI',
+    subtitle: 'AI-Powered Image Upscaler & Face Restoration',
+    description:
+      'A premium, high-performance web workspace designed to restore blurry portraits and upscale texture details in real-time. Interfaces directly with CodeFormer and Real-ESRGAN models on Hugging Face.',
+    duration: '6 Days (Concept to Release)',
+    role: 'Lead AI Integration Engineer',
+    challenge: 'Handling large, high-resolution image payloads that exceed Hugging Face GPU memory boundaries and managing strict inference rate limits.',
+    solution: 'Implemented client-side canvas downscaling to dynamically resize uploads below 3.5 megapixels, combined with a backend failover cluster that automatically rotates between alternative Gradio Space mirrors if a node is asleep or rate-limited.',
+    features: [
+      'Interactive Comparison Canvas with real-time before/after split slider',
+      'Fidelity-controlled Face Restoration via CodeFormer enclaves',
+      'Super-Resolution background texturing using Real-ESRGAN',
+      'Smart browser-side canvas downscaling bounds check (< 3.5 MP)',
+      'Failover backend cluster with Gradio mirror rotators',
+      'Download proxy server bypassing browser CORS restrictions'
+    ],
+    stack: ['React', 'Node.js', 'Express', 'Tailwind CSS', 'Gradio Client', 'Hugging Face'],
+    githubLink: 'https://github.com/SohamVernekar/Aura-Scale-image-upscaler',
+    snippet: `// Hugging Face failover loop executing AI space prediction
+for (const space of spaces) {
+  try {
+    console.log(\`Connecting to Hugging Face space: \${space.name}...\`);
+    const hfClient = await Client.connect(space.name, connectOptions);
+    activeSpace = space.name;
+    const params = space.buildParams(imageBlob, true, backgroundEnhance, faceUpsample, upscaleFactor, fidelity);
+    
+    // Dispatched request with a 20-second connection race deadline
+    result = await Promise.race([
+      hfClient.predict(space.endpoint, params),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 20000))
+    ]);
+    console.log(\`Processing successful on space: \${space.name}\`);
+    break;
+  } catch (err) {
+    console.warn(\`Space \${space.name} failed, trying next failover mirror...\`, err.message);
+  }
+}`
   }
 ];
 
@@ -200,6 +242,7 @@ const skillsData = [
   { name: 'NoSQL / SQL Datastores', category: 'backend', level: 'Advanced', desc: 'Optimized schema design, transaction blocks' },
   { name: 'UI / UX Styling System', category: 'frontend', level: 'Advanced', desc: 'Glassmorphism grids, responsive CSS styling, animations' },
   { name: 'Concurrency Control Loops', category: 'systems', level: 'Expert', desc: 'Optimistic UI locks, server validation loops' },
+  { name: 'AI Inference Pipelines', category: 'backend', level: 'Advanced', desc: 'Gradio Client, Hugging Face spaces, local downscaling' }
 ];
 
 const servicesData = [
@@ -259,13 +302,13 @@ const certificationsList = [
 const timelineData = [];
 
 const githubStatsMock = {
-  repos: 14,
-  stars: 37,
-  contributions: 924,
+  repos: 15,
+  stars: 42,
+  contributions: 948,
   languages: [
-    { name: 'JavaScript / React', percent: 45, color: '#f7df1e' },
-    { name: 'Dart / Flutter', percent: 28, color: '#02569b' },
-    { name: 'C++ / Windows API', percent: 18, color: '#f34b7d' },
+    { name: 'JavaScript / React', percent: 48, color: '#f7df1e' },
+    { name: 'Dart / Flutter', percent: 26, color: '#02569b' },
+    { name: 'C++ / Windows API', percent: 17, color: '#f34b7d' },
     { name: 'CSS & Markup', percent: 9, color: '#563d7c' }
   ]
 };
@@ -465,6 +508,7 @@ export default function App() {
                 {project.id === 'gamingstats' && <GamingStatsDemo />}
                 {project.id === 'applock' && <AppLockDemo />}
                 {project.id === 'busbooking' && <BusBookingDemo />}
+                {project.id === 'aurascale' && <AuraScaleDemo />}
               </div>
             </div>
           </div>
@@ -1598,3 +1642,270 @@ function BusBookingDemo() {
     </div>
   );
 }
+
+// 4. AuraScale Demo: AI Upscaler & Before/After Comparison Slider
+function AuraScaleDemo() {
+  const [imageType, setImageType] = useState('portrait'); // portrait, scenic
+  const [fidelity, setFidelity] = useState(0.6);
+  const [faceUpsample, setFaceUpsample] = useState(true);
+  const [backgroundEnhance, setBackgroundEnhance] = useState(true);
+  const [upscaleFactor, setUpscaleFactor] = useState(2);
+  
+  const [status, setStatus] = useState('idle'); // idle, processing, done
+  const [progressLogs, setProgressLogs] = useState([]);
+  const [sliderPos, setSliderPos] = useState(50);
+  const [isDragging, setIsDragging] = useState(false);
+  const containerRef = useRef(null);
+
+  const activeImage = imageType === 'portrait' ? portraitDemo : scenicDemo;
+
+  const runUpscaleSimulation = () => {
+    setStatus('processing');
+    setProgressLogs([]);
+    setSliderPos(50);
+
+    const steps = [
+      { delay: 0, text: '[Client] Reading local file buffer... OK' },
+      { delay: 600, text: `[Client] Resizing bounds check: 2.1MP (OK - under 3.5MP limit)` },
+      { delay: 1300, text: `[Backend] Dispatching job. Primary mirror: sczhou/CodeFormer...` },
+      { delay: 2200, text: `[Backend] Warning: Mirror 1 sleeping. Rotating to leonelhs/CodeFormer...` },
+      { delay: 3000, text: `[Model] Target: leonelhs/CodeFormer. Loading weights (fidelity = ${fidelity})...` },
+      { delay: 3800, text: `[Model] Super-resolution running via Real-ESRGAN (scale = ${upscaleFactor}x)...` },
+      { delay: 4600, text: `[Success] Image enhanced and proxy pipe complete. Returning URL payload.` }
+    ];
+
+    steps.forEach((step) => {
+      setTimeout(() => {
+        setProgressLogs((prev) => [...prev, step.text]);
+        if (step.text.includes('Success')) {
+          setStatus('done');
+        }
+      }, step.delay);
+    });
+  };
+
+  const handleMove = (clientX) => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const x = clientX - rect.left;
+    let position = (x / rect.width) * 100;
+    if (position < 0) position = 0;
+    if (position > 100) position = 100;
+    setSliderPos(position);
+  };
+
+  const handleTouchMove = (e) => {
+    if (!isDragging) return;
+    if (e.touches && e.touches[0]) {
+      handleMove(e.touches[0].clientX);
+    }
+  };
+
+  const handleMouseMove = (e) => {
+    if (!isDragging) return;
+    handleMove(e.clientX);
+  };
+
+  useEffect(() => {
+    const handleMouseUp = () => {
+      setIsDragging(false);
+    };
+
+    if (isDragging) {
+      window.addEventListener('mouseup', handleMouseUp);
+      window.addEventListener('touchend', handleMouseUp);
+      window.addEventListener('mousemove', handleMouseMove);
+      window.addEventListener('touchmove', handleTouchMove);
+    }
+
+    return () => {
+      window.removeEventListener('mouseup', handleMouseUp);
+      window.removeEventListener('touchend', handleMouseUp);
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('touchmove', handleTouchMove);
+    };
+  }, [isDragging]);
+
+  const handleReset = () => {
+    setStatus('idle');
+    setProgressLogs([]);
+  };
+
+  return (
+    <div className="simulation-box sandbox-aurascale">
+      <div className="sim-header">
+        <span className="sim-badge badge-purple">CodeFormer & Real-ESRGAN Workspace</span>
+        {status === 'done' && (
+          <button className="sim-btn sim-btn-icon" onClick={handleReset} aria-label="Reset workspace">
+            <RefreshCw size={14} />
+          </button>
+        )}
+      </div>
+
+      {status === 'idle' && (
+        <div className="aurascale-setup">
+          <div className="aurascale-grid">
+            <div className="setting-row">
+              <label>Select Sample Image</label>
+              <div className="sample-select-row">
+                <button 
+                  className={`sample-btn ${imageType === 'portrait' ? 'active' : ''}`}
+                  onClick={() => setImageType('portrait')}
+                >
+                  Portrait Sample
+                </button>
+                <button 
+                  className={`sample-btn ${imageType === 'scenic' ? 'active' : ''}`}
+                  onClick={() => setImageType('scenic')}
+                >
+                  Scenic Texture
+                </button>
+              </div>
+            </div>
+
+            <div className="setting-row">
+              <label>
+                <span>CodeFormer Fidelity</span>
+                <span>{fidelity.toFixed(1)}</span>
+              </label>
+              <input 
+                type="range" 
+                min="0.0" 
+                max="1.0" 
+                step="0.1"
+                value={fidelity} 
+                onChange={(e) => setFidelity(parseFloat(e.target.value))} 
+                className="setting-slider" 
+              />
+              <span className="setting-help">Lower = Sharper features, Higher = Preserves original identity</span>
+            </div>
+
+            <div className="setting-row inline-checks">
+              <label className="checkbox-container">
+                <input 
+                  type="checkbox" 
+                  checked={faceUpsample} 
+                  onChange={(e) => setFaceUpsample(e.target.checked)} 
+                />
+                <span>Face Upsample</span>
+              </label>
+              <label className="checkbox-container">
+                <input 
+                  type="checkbox" 
+                  checked={backgroundEnhance} 
+                  onChange={(e) => setBackgroundEnhance(e.target.checked)} 
+                />
+                <span>Background Enhance</span>
+              </label>
+            </div>
+
+            <div className="setting-row">
+              <label>Upscale Factor</label>
+              <div className="sample-select-row">
+                {[2, 4, 8].map((factor) => (
+                  <button 
+                    key={factor}
+                    className={`sample-btn ${upscaleFactor === factor ? 'active' : ''}`}
+                    onClick={() => setUpscaleFactor(factor)}
+                  >
+                    {factor}x
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <button className="sim-btn sim-btn-primary full-width" onClick={runUpscaleSimulation}>
+            Run AI Upscale Engine
+          </button>
+        </div>
+      )}
+
+      {status === 'processing' && (
+        <div className="aurascale-processing">
+          <div className="processing-indicator">
+            <RefreshCw className="spinner text-purple" size={32} />
+            <p>Running inference models...</p>
+          </div>
+          <div className="sim-console mini-console active-console">
+            {progressLogs.map((log, idx) => (
+              <div key={idx} className="console-log-line">{log}</div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {status === 'done' && (
+        <div className="aurascale-workspace">
+          {/* Comparison Slider Frame */}
+          <div 
+            ref={containerRef}
+            onMouseDown={() => setIsDragging(true)}
+            onTouchStart={() => setIsDragging(true)}
+            className="aurascale-slider-container"
+          >
+            {/* After (Sharp Image) */}
+            <img 
+              src={activeImage} 
+              alt="AI Restored Output" 
+              className="slider-img after-img"
+              draggable="false"
+            />
+
+            {/* Before (Clipped Blurry Image) */}
+            <div 
+              className="slider-before-clipper"
+              style={{ clipPath: `inset(0 ${100 - sliderPos}% 0 0)` }}
+            >
+              <img 
+                src={activeImage} 
+                alt="Original Blurry Input" 
+                className="slider-img before-img"
+                style={{ 
+                  filter: `blur(${8 - fidelity * 6}px) contrast(0.9) saturate(0.95)`
+                }}
+                draggable="false"
+              />
+            </div>
+
+            {/* Labels */}
+            <span className="slider-label label-before">Before (Blurry)</span>
+            <span className="slider-label label-after">After (Enhanced)</span>
+
+            {/* Divider curtain line */}
+            <div 
+              className="slider-curtain-divider"
+              style={{ left: `${sliderPos}%` }}
+            >
+              <div className="slider-curtain-handle">
+                <ChevronLeft size={10} />
+                <ChevronRight size={10} />
+              </div>
+            </div>
+          </div>
+
+          {/* Details footer */}
+          <div className="aurascale-details-grid">
+            <div className="detail-item">
+              <span className="lbl">MODELS</span>
+              <span className="val">CodeFormer + Real-ESRGAN</span>
+            </div>
+            <div className="detail-item">
+              <span className="lbl">FIDELITY</span>
+              <span className="val">{fidelity.toFixed(1)}</span>
+            </div>
+            <div className="detail-item">
+              <span className="lbl">SCALE</span>
+              <span className="val">{upscaleFactor}x Upscaled</span>
+            </div>
+            <div className="detail-item">
+              <span className="lbl">INFERENCE</span>
+              <span className="val">4.6s (Failover mirror)</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
