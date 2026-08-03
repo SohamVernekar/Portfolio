@@ -30,6 +30,7 @@ import certCyberSecurity from './assets/certificates/cybersecurity_vasant_joshi.
 import certLenovoInternship from './assets/certificates/lenovo_internship.jpg';
 import certMiceIt from './assets/certificates/mice_it.jpeg';
 import certSimplilearnKali from './assets/certificates/simplilearn_kali_linux.jpg';
+import certResponsiveWebDesign from './assets/certificates/Responsive_web_design.png';
 import resumePDF from './assets/Soham_Vernekar_Resume.pdf';
 import portraitDemo from './assets/portrait_demo.png';
 import scenicDemo from './assets/scenic_demo.png';
@@ -285,6 +286,13 @@ const certificationsList = [
     description: 'Web Development internship implemented by BharatCares in collaboration with Lenovo and the Government of Goa.'
   },
   {
+    title: 'Legacy Responsive Web Design V8',
+    issuer: 'freeCodeCamp',
+    date: '2025',
+    image: certResponsiveWebDesign,
+    description: 'Developer Certification representing approximately 300 hours of coursework covering HTML, CSS, visual design, and accessibility.'
+  },
+  {
     title: 'Certificate in Information Technology',
     issuer: 'Manipal Institute of Computer Education (MICE)',
     date: '2023',
@@ -312,6 +320,15 @@ const githubStatsMock = {
     { name: 'C++ / Windows API', percent: 17, color: '#f34b7d' },
     { name: 'CSS & Markup', percent: 9, color: '#563d7c' }
   ]
+};
+
+const getCertExtension = (url) => {
+  if (!url) return 'jpg';
+  const match = url.match(/\.([a-zA-Z0-9]+)(?:[?#]|$)/);
+  if (match) return match[1];
+  const dataMatch = url.match(/^data:image\/([a-zA-Z0-9+]+);/);
+  if (dataMatch) return dataMatch[1];
+  return 'jpg';
 };
 
 export default function App() {
@@ -598,7 +615,7 @@ export default function App() {
               <span className="stat-lbl">Major Systems</span>
             </div>
             <div className="stat-card">
-              <span className="stat-num">3+</span>
+              <span className="stat-num">{certificationsList.length}</span>
               <span className="stat-lbl">Certifications</span>
             </div>
             <div className="stat-card">
@@ -812,7 +829,7 @@ export default function App() {
                 <h2>{selectedCert.title}</h2>
                 <p className="cert-modal-issuer">{selectedCert.issuer} • {selectedCert.date}</p>
                 <p className="cert-modal-desc">{selectedCert.description}</p>
-                <a href={selectedCert.image} download={`${selectedCert.title.replace(/\s+/g, '_')}.jpg`} className="button button-primary cert-download-btn">
+                <a href={selectedCert.image} download={`${selectedCert.title.replace(/\s+/g, '_')}.${getCertExtension(selectedCert.image)}`} className="button button-primary cert-download-btn">
                   Download Certificate <Download size={16} />
                 </a>
               </div>
